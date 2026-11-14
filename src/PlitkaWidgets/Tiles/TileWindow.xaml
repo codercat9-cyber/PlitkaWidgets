@@ -1,0 +1,109 @@
+<Window x:Class="PlitkaWidgets.Tiles.TileWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Plitka"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        AllowsTransparency="False"
+        Background="Transparent"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        Topmost="False"
+        WindowStartupLocation="Manual"
+        Width="64" Height="64"
+        AllowDrop="True"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        FontFamily="{StaticResource UiFont}"
+        TextOptions.TextFormattingMode="Display">
+
+    <Grid x:Name="Root" Background="Transparent">
+        <Grid.ContextMenu>
+            <ContextMenu x:Name="TileMenu">
+                <MenuItem Header="Настройки вида…" Click="MenuSettings_Click" />
+                <MenuItem Header="Переименовать" Click="MenuRename_Click" />
+                <MenuItem Header="Открыть папку плитки" Click="MenuOpenFolder_Click" />
+                <MenuItem Header="Раскрывать">
+                    <MenuItem x:Name="MenuDirAuto" Header="Автоматически" Click="MenuDir_Click" Tag="auto" />
+                    <Separator />
+                    <MenuItem x:Name="MenuDirLeft" Header="Влево" Click="MenuDir_Click" Tag="left" />
+                    <MenuItem x:Name="MenuDirRight" Header="Вправо" Click="MenuDir_Click" Tag="right" />
+                    <Separator />
+                    <MenuItem x:Name="MenuDirUp" Header="Вверх" Click="MenuDir_Click" Tag="up" />
+                    <MenuItem x:Name="MenuDirDown" Header="Вниз" Click="MenuDir_Click" Tag="down" />
+                </MenuItem>
+                <Separator />
+                <MenuItem Header="Менеджер плиток…" Click="MenuManager_Click" />
+                <MenuItem Header="Скрыть до перезапуска" Click="MenuHide_Click" />
+                <MenuItem Header="Удалить плитку…" Click="MenuDelete_Click" Foreground="{StaticResource DangerHover}" />
+            </ContextMenu>
+        </Grid.ContextMenu>
+
+        <!-- Размытый кусок обоев (одна общая картинка на все плитки, без BlurEffect). -->
+        <Rectangle x:Name="BackdropLayer" RenderOptions.BitmapScalingMode="HighQuality" IsHitTestVisible="False" />
+        <!-- Цветная заливка поверх стекла; альфа = «Плотность» в настройках. -->
+        <Rectangle x:Name="TintLayer" IsHitTestVisible="False" />
+        <!-- Тонкий светлый кант — край стекла. -->
+        <Border CornerRadius="8" BorderThickness="1" IsHitTestVisible="False">
+            <Border.BorderBrush>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#38FFFFFF" Offset="0" />
+                    <GradientStop Color="#0DFFFFFF" Offset="1" />
+                </LinearGradientBrush>
+            </Border.BorderBrush>
+        </Border>
+        <!-- Подсветка при перетаскивании файлов на плитку. -->
+        <Border x:Name="DropGlow" CornerRadius="8" BorderThickness="2" BorderBrush="{StaticResource Accent}"
+                Background="#1A8B7CFF" Opacity="0" IsHitTestVisible="False" />
+
+        <!-- ===== Свёрнутая плитка ===== -->
+        <Grid x:Name="CollapsedView" Margin="0,7,0,4">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Path x:Name="EmptyGlyph" Width="26" Height="26" Stretch="Uniform" Opacity="0.7" Visibility="Collapsed"
+                  Data="M10,4 L4,4 C2.89,4 2,4.89 2,6 L2,18 A2,2 0 0 0 4,20 L20,20 A2,2 0 0 0 22,18 L22,8 C22,6.89 21.1,6 20,6 L12,6 Z"
+                  HorizontalAlignment="Center" VerticalAlignment="Center" Fill="White" />
+            <UniformGrid x:Name="MiniPreview" Rows="2" Columns="2" Width="38" Height="38"
+                         HorizontalAlignment="Center" VerticalAlignment="Center"
+                         RenderOptions.BitmapScalingMode="HighQuality" />
+            <TextBlock x:Name="CollapsedTitle" Grid.Row="1" Margin="4,1,4,0" FontSize="10" Foreground="White"
+                       HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        </Grid>
+
+        <!-- ===== Развёрнутая плитка ===== -->
+        <Grid x:Name="ExpandedView" Visibility="Collapsed" Margin="14,12,10,12" RenderTransformOrigin="0,0">
+            <Grid.RenderTransform>
+                <ScaleTransform x:Name="ExpandScale" ScaleX="1" ScaleY="1" />
+            </Grid.RenderTransform>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Grid Margin="0,0,4,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Path x:Name="FolderGlyph" Width="22" Height="22" Margin="2,0,10,0" Stretch="Uniform" VerticalAlignment="Center" Fill="White"
+                      Data="M10,4 L4,4 C2.89,4 2,4.89 2,6 L2,18 A2,2 0 0 0 4,20 L20,20 A2,2 0 0 0 22,18 L22,8 C22,6.89 21.1,6 20,6 L12,6 Z" />
+                <TextBox x:Name="NameBox" Grid.Column="1" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="SemiBold"
+                         Foreground="White" Background="Transparent" BorderThickness="0" Padding="2,3" CaretBrush="White"
+                         VerticalAlignment="Center" MaxLength="60"
+                         KeyDown="NameBox_KeyDown" LostKeyboardFocus="NameBox_LostKeyboardFocus" />
+                <TextBlock x:Name="CountText" Grid.Column="2" Margin="8,0,2,0" FontSize="12" Foreground="#B3FFFFFF" VerticalAlignment="Center" />
+            </Grid>
+
+            <ScrollViewer x:Name="ItemsScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          Focusable="False" PanningMode="VerticalOnly">
+                <WrapPanel x:Name="ItemsPanel" Orientation="Horizontal" />
+            </ScrollViewer>
+            <TextBlock x:Name="EmptyHint" Grid.Row="1" Text="Перетащи сюда файлы, папки или ярлыки"
+                       FontSize="12" Foreground="#B3FFFFFF" TextWrapping="Wrap" TextAlignment="Center"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8" Visibility="Collapsed" />
+        </Grid>
+    </Grid>
+</Window>

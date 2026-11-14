@@ -1,0 +1,22 @@
+# Сборка
+bin/
+obj/
+artifacts/
+publish/
+*.user
+*.suo
+.vs/
+.idea/
+*.DotSettings.user
+TestResults/
+
+# Данные пользователя: личные ярлыки и настройки в репозиторий не попадают
+Profiles/
+plitka.log
+plitka.log.old
+startup.log
+
+# Подпись
+*.pfx
+*.p12
+*.snk

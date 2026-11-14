@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: dotnet build PlitkaWidgets.sln -c Release --nologo
+
+      - name: Test
+        run: dotnet test PlitkaWidgets.sln -c Release --no-build --nologo
+
+      - name: AV hygiene check
+        shell: pwsh
+        run: |
+          $hits = git grep -nE "SetWindowsHookEx|WScript\.Shell|\.Kill\(|HWND_BROADCAST|SetWindowCompositionAttribute" -- src
+          if ($hits) { $hits; throw 'В коде появились вызовы, на которые реагируют антивирусы (см. docs/ANTIVIRUS.md)' }
+
+      - name: Publish
+        shell: pwsh
+        run: ./build/publish.ps1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PlitkaWidgets-ci
+          path: |
+            artifacts/*.zip
+            artifacts/SHA256SUMS.txt
+          retention-days: 14

@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>PlitkaWidgets</RootNamespace>
+    <AssemblyName>PlitkaWidgets</AssemblyName>
+    <AssemblyTitle>Plitka Widgets</AssemblyTitle>
+    <ApplicationIcon>Assets\plitka.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+
+    <!-- ===== Память и старт ===== -->
+    <!-- InvariantGlobalization не включаем: WPF создаёт CultureInfo по раскладке клавиатуры (ru-RU = 1049) и в invariant-режиме падает. -->
+    <!-- Фоновый поток конкурентной сборки мусора не нужен приложению, которое 99% времени спит. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>false</TieredPGO>
+    <UseWindowsThreadPool>true</UseWindowsThreadPool>
+    <!-- Только русские и английские ресурсы WPF вместо 13 языков. -->
+    <SatelliteResourceLanguages>ru;en</SatelliteResourceLanguages>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <!--
+    ===== Публикация (см. build/publish.ps1 и docs/ANTIVIRUS.md) =====
+    Одиночный exe БЕЗ сжатия и БЕЗ самораспаковки нативных DLL во %TEMP%:
+      * сжатый бандл = высокоэнтропийный блоб, как у упаковщиков вирусов, плюс распаковка в RAM при каждом старте;
+      * самораспаковка DLL во %TEMP% и загрузка оттуда — поведение дропперов.
+    Нативные DLL WPF лежат рядом с exe открыто. Composite ReadyToRun не используется:
+    фреймворк уже предкомпилирован Microsoft, а composite раздувал бинарь на 80 МБ.
+  -->
+  <PropertyGroup Condition="'$(PublishSingleFile)' == 'true'">
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>false</IncludeNativeLibrariesForSelfExtract>
+    <IncludeAllContentForSelfExtract>false</IncludeAllContentForSelfExtract>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <PublishReadyToRunComposite>false</PublishReadyToRunComposite>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- WPF убирает System.IO из неявных using из-за конфликта Path; возвращаем, конфликт решается алиасами. -->
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\plitka.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PlitkaWidgets.Core\PlitkaWidgets.Core.csproj" />
+  </ItemGroup>
+</Project>

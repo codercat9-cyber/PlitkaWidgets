@@ -1,0 +1,80 @@
+name: Release
+
+# Тег вида v2.0.0 → сборка, (опционально) подпись через SignPath, аттестация происхождения, GitHub Release.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write       # создать релиз
+  id-token: write       # аттестация происхождения
+  attestations: write
+  actions: read         # SignPath читает артефакт сборки
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Test
+        run: dotnet test PlitkaWidgets.sln -c Release --nologo
+
+      - name: Publish (без zip, zip после подписи)
+        shell: pwsh
+        run: ./build/publish.ps1 -NoZip
+
+      # ---------- Подпись (включается, когда проект одобрен SignPath Foundation) ----------
+      - name: Upload unsigned
+        id: unsigned
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned
+          path: artifacts/PlitkaWidgets-*/PlitkaWidgets.exe
+
+      - name: Sign with SignPath
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+
+      - name: Put signed binaries back
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        shell: pwsh
+        run: Copy-Item -Recurse -Force signed/* artifacts/
+      # ------------------------------------------------------------------------------------
+
+      - name: Zip + SHA256
+        shell: pwsh
+        run: |
+          Get-ChildItem artifacts -Directory | ForEach-Object {
+            Compress-Archive -Path "$($_.FullName)\*" -DestinationPath "$($_.FullName).zip" -CompressionLevel Optimal
+          }
+          Get-ChildItem artifacts -Filter *.zip | ForEach-Object {
+            "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name
+          } | Set-Content -Encoding ascii artifacts/SHA256SUMS.txt
+
+      # Аттестация на бесплатном плане доступна только публичным репозиториям.
+      - uses: actions/attest-build-provenance@v2
+        if: ${{ !github.event.repository.private }}
+        with:
+          subject-path: artifacts/*.zip
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/*.zip
+            artifacts/SHA256SUMS.txt
+          body_path: CHANGELOG.md
+          generate_release_notes: false

@@ -1,0 +1,146 @@
+<Window x:Class="PlitkaWidgets.Windows.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Настройки плитки"
+        Width="420" Height="720" MinWidth="380" MinHeight="480"
+        WindowStartupLocation="CenterScreen"
+        ShowInTaskbar="True"
+        Foreground="{StaticResource Text}"
+        Background="{StaticResource WindowBg}"
+        FontFamily="{StaticResource UiFont}"
+        FontSize="13"
+        UseLayoutRounding="True"
+        ResizeMode="CanResize">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Margin="22,18,22,10">
+            <TextBlock x:Name="TitleText" Style="{StaticResource H1}" FontSize="22" Text="Плитка" TextTrimming="CharacterEllipsis" />
+            <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="Изменения сразу видны на плитке." />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="22,4,16,8">
+            <StackPanel Margin="0,0,6,0">
+
+                <!-- Цвет плитки -->
+                <TextBlock Style="{StaticResource SectionTitle}" Text="ЦВЕТ ПЛИТКИ" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <WrapPanel x:Name="BgSwatches" Margin="-3,0,0,10" />
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="BgHex" FontFamily="Consolas" TextChanged="BgHex_TextChanged" ToolTip="#AARRGGBB" />
+                            <Button Grid.Column="1" Margin="8,0,0,0" Content="Палитра…" Click="BgPick_Click" />
+                        </Grid>
+                        <Grid x:Name="BgSliders">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="92" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="44" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="32" />
+                                <RowDefinition Height="32" />
+                                <RowDefinition Height="32" />
+                                <RowDefinition Height="32" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Плотность" VerticalAlignment="Center" Foreground="{StaticResource TextDim}" />
+                            <Slider x:Name="BgA" Grid.Column="1" Maximum="255" SmallChange="1" LargeChange="16" ValueChanged="BgSlider_Changed" />
+                            <TextBlock x:Name="BgALabel" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="1" Text="Красный" VerticalAlignment="Center" Foreground="{StaticResource TextDim}" />
+                            <Slider x:Name="BgR" Grid.Row="1" Grid.Column="1" Maximum="255" SmallChange="1" LargeChange="16" ValueChanged="BgSlider_Changed" />
+                            <TextBlock x:Name="BgRLabel" Grid.Row="1" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="2" Text="Зелёный" VerticalAlignment="Center" Foreground="{StaticResource TextDim}" />
+                            <Slider x:Name="BgG" Grid.Row="2" Grid.Column="1" Maximum="255" SmallChange="1" LargeChange="16" ValueChanged="BgSlider_Changed" />
+                            <TextBlock x:Name="BgGLabel" Grid.Row="2" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="3" Text="Синий" VerticalAlignment="Center" Foreground="{StaticResource TextDim}" />
+                            <Slider x:Name="BgB" Grid.Row="3" Grid.Column="1" Maximum="255" SmallChange="1" LargeChange="16" ValueChanged="BgSlider_Changed" />
+                            <TextBlock x:Name="BgBLabel" Grid.Row="3" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Стекло -->
+                <TextBlock Style="{StaticResource SectionTitle}" Margin="2,18,0,8" Text="СТЕКЛО" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="92" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="44" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Размытие" VerticalAlignment="Center" Foreground="{StaticResource TextDim}" />
+                            <Slider x:Name="Blur" Grid.Column="1" Maximum="60" SmallChange="1" LargeChange="5"
+                                    IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="Blur_Changed" />
+                            <TextBlock x:Name="BlurLabel" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        </Grid>
+                        <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
+                                   Text="0 — обои под плиткой чёткие, 60 — матовое стекло. Работает независимо от системной прозрачности Windows." />
+                    </StackPanel>
+                </Border>
+
+                <!-- Значок папки -->
+                <TextBlock Style="{StaticResource SectionTitle}" Margin="2,18,0,8" Text="ЗНАЧОК ПАПКИ" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <WrapPanel x:Name="IconSwatches" Margin="-3,0,0,10" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="IconHex" FontFamily="Consolas" TextChanged="IconHex_TextChanged" ToolTip="#AARRGGBB" />
+                            <Button Grid.Column="1" Margin="8,0,0,0" Content="Палитра…" Click="IconPick_Click" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Сетка -->
+                <TextBlock Style="{StaticResource SectionTitle}" Margin="2,18,0,8" Text="СЕТКА НА РАБОЧЕМ СТОЛЕ" />
+                <Border Style="{StaticResource Card}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="92" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="44" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="32" />
+                            <RowDefinition Height="32" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="От края" VerticalAlignment="Center" Foreground="{StaticResource TextDim}" />
+                        <Slider x:Name="GridMargin" Grid.Column="1" Maximum="100" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="Grid_Changed" />
+                        <TextBlock x:Name="GridMarginLabel" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="1" Text="Промежуток" VerticalAlignment="Center" Foreground="{StaticResource TextDim}" />
+                        <Slider x:Name="GridGap" Grid.Row="1" Grid.Column="1" Maximum="50" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="Grid_Changed" />
+                        <TextBlock x:Name="GridGapLabel" Grid.Row="1" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Grid.Row="2" BorderBrush="{StaticResource Stroke}" BorderThickness="0,1,0,0" Padding="22,12,22,16">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Button Style="{StaticResource GhostButton}" Content="Ко всем плиткам" Click="ApplyAll_Click"
+                        ToolTip="Раскатать цвет, стекло и сетку на все плитки" />
+                <Button Grid.Column="2" Style="{StaticResource GhostButton}" Content="Сбросить" Click="Reset_Click" Margin="0,0,8,0"
+                        ToolTip="Вернуть как было при открытии окна" />
+                <Button Grid.Column="3" Style="{StaticResource AccentButton}" Content="Готово" Click="Done_Click" IsDefault="True" MinWidth="96" />
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
