@@ -9,6 +9,11 @@
 - Удаление только в Корзину. Портабельно: данные лежат рядом с exe.
 - Один лёгкий процесс: ~40 МБ в диспетчере задач на 10 плиток, старт ~1,3 с, автозапуск без пауз и скриптов.
 
+> **English.** Plitka Widgets puts glassy folder tiles on the Windows 10/11 desktop, like app folders on Android/iOS.
+> Drop shortcuts, files and folders onto a tile; click to expand, click elsewhere to collapse. Portable, no installer,
+> no admin rights, no network access. Download: [Releases](https://github.com/codercat9-cyber/PlitkaWidgets/releases) ·
+> [Code signing policy](docs/CODE_SIGNING.md) · License: MIT.
+
 ## Быстрый старт
 
 1. Скачай архив из [Releases](../../releases):
@@ -41,6 +46,27 @@
 
 Планировщик задач стартует чуть раньше Run-записей, но создание задач — ещё один повод для эвристик
 антивирусов, поэтому выбран стандартный путь.
+
+## Удаление
+
+1. Открой менеджер (повторный запуск `PlitkaWidgets.exe`) и выключи «Запускать вместе с Windows».
+2. Нажми «Выход».
+3. Удали папку программы и, если хочешь, кэш значков `%LOCALAPPDATA%\PlitkaWidgets`.
+
+Больше программа нигде ничего не оставляет.
+
+## Code signing policy
+
+Free code signing provided by SignPath.io, certificate by SignPath Foundation.
+
+- Подписывается только `PlitkaWidgets.exe`, собранный GitHub Actions из тега этого репозитория; каждую подпись вручную
+  одобряет мейнтейнер.
+- Committers and reviewers: [codercat9-cyber](https://github.com/codercat9-cyber) ·
+  Approvers: [codercat9-cyber](https://github.com/codercat9-cyber)
+- Privacy: this program will not transfer any information to other networked systems unless specifically requested
+  by the user or the person installing or operating it.
+
+Подробно: [docs/CODE_SIGNING.md](docs/CODE_SIGNING.md).
 
 ## Сборка
 

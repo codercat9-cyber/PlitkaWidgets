@@ -71,10 +71,25 @@ jobs:
         with:
           subject-path: artifacts/*.zip
 
+      # Страница релиза обязана упоминать политику подписи (условие SignPath Foundation).
+      - name: Release notes
+        shell: pwsh
+        run: |
+          $repo = "https://github.com/${{ github.repository }}"
+          $head = @(
+            "**Code signing policy:** [docs/CODE_SIGNING.md]($repo/blob/${{ github.ref_name }}/docs/CODE_SIGNING.md)",
+            '',
+            'Проверка архива: сравни SHA-256 с `SHA256SUMS.txt` ниже.',
+            '',
+            '---',
+            ''
+          ) -join "`n"
+          Set-Content -Encoding utf8NoBOM release-notes.md ($head + (Get-Content -Raw CHANGELOG.md))
+
       - uses: softprops/action-gh-release@v3
         with:
           files: |
             artifacts/*.zip
             artifacts/SHA256SUMS.txt
-          body_path: CHANGELOG.md
+          body_path: release-notes.md
           generate_release_notes: false

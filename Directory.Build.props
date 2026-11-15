@@ -23,5 +23,7 @@
     <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
     <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
     <DebugType>embedded</DebugType>
+    <!-- ProductVersion ровно "2.0.0" в любой сборке, без "+<хэш коммита>": так требует проверка метаданных SignPath. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 </Project>
