@@ -71,15 +71,20 @@ jobs:
         with:
           subject-path: artifacts/*.zip
 
-      # Страница релиза обязана упоминать политику подписи (условие SignPath Foundation).
+      # Шапка релиза: почему SmartScreen может ругаться и как проверить архив.
       - name: Release notes
         shell: pwsh
         run: |
           $repo = "https://github.com/${{ github.repository }}"
           $head = @(
-            "**Code signing policy:** [docs/CODE_SIGNING.md]($repo/blob/${{ github.ref_name }}/docs/CODE_SIGNING.md)",
+            '> [!IMPORTANT]',
+            '> **Это не вирус.** exe не подписан платным сертификатом, поэтому SmartScreen может показать',
+            '> «Windows защитила ваш компьютер» → «Подробнее» → «Выполнить в любом случае».',
+            "> Доказательства и как проверить самому: [README → Это не вирус]($repo#safety).",
             '',
-            'Проверка архива: сравни SHA-256 с `SHA256SUMS.txt` ниже.',
+            "- Хэши архивов — в ``SHA256SUMS.txt`` ниже.",
+            "- Происхождение сборки: ``gh attestation verify <архив>.zip --repo ${{ github.repository }}`` или [Attestations]($repo/attestations).",
+            "- Подпись кода: [почему её нет]($repo/blob/${{ github.ref_name }}/docs/CODE_SIGNING.md).",
             '',
             '---',
             ''

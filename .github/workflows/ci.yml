@@ -29,10 +29,10 @@ jobs:
         run: |
           # git grep: 0 — нашлось (плохо), 1 — ничего не нашлось (чисто), больше 1 — ошибка самого git.
           # Без явного exit 0 шаг падал бы на «чисто»: Actions выходит с последним $LASTEXITCODE.
-          $hits = git grep -nE "SetWindowsHookEx|WScript\.Shell|\.Kill\(|HWND_BROADCAST|SetWindowCompositionAttribute" -- src
+          $hits = git grep -nE "SetWindowsHookEx|WScript\.Shell|\.Kill\(|HWND_BROADCAST|SetWindowCompositionAttribute|HttpClient|WebClient|WebRequest|TcpClient|UdpClient|System\.Net\.Sockets|ClientWebSocket|Registry\.LocalMachine" -- src
           switch ($LASTEXITCODE) {
-            0 { $hits; throw 'В коде появились вызовы, на которые реагируют антивирусы (см. docs/ANTIVIRUS.md)' }
-            1 { Write-Host 'Чисто: запрещённых вызовов в src нет' }
+            0 { $hits; throw 'В коде появились запрещённые вызовы (хуки ввода, скриптовый хост, сеть, HKLM и т.п.) — см. README, раздел «Это не вирус»' }
+            1 { Write-Host 'Чисто: нет хуков ввода, скриптового хоста, убийства процессов, сети и записи в HKLM' }
             default { throw "git grep упал с кодом $LASTEXITCODE" }
           }
           exit 0

@@ -1,75 +1,56 @@
-# Code signing policy
+# Подпись кода / Code signing
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+## Коротко
 
-*(Русская версия — ниже.)*
+**Релизы Plitka Widgets не подписаны сертификатом подписи кода.** Это осознанное решение, а не недосмотр.
 
-## What is signed
+Сертификат подписи кода выдаётся только юридическому или проверенному физическому лицу и стоит денег каждый год.
+Бесплатные программы для open source (например, SignPath Foundation) ставят на сертификат своё имя и поэтому
+требуют, чтобы у проекта уже была заметная репутация. Ждать этого ради бесплатной утилиты мы не стали.
 
-- Only `PlitkaWidgets.exe` is signed with this certificate.
-- It is built by GitHub Actions ([`release.yml`](../.github/workflows/release.yml)) from a tagged commit of this
-  repository, on GitHub-hosted runners. Nothing built on a personal machine is ever signed.
-- Every signing request is approved manually by an approver (see team roles).
-- The portable build of `PlitkaWidgets.exe` is a .NET single-file bundle. Besides the project's own code it contains the
-  unmodified .NET runtime and WPF assemblies (MIT license, published and signed by Microsoft).
-- The native runtime files shipped next to the exe in the portable archive (`D3DCompiler_47_cor3.dll`,
-  `PenImc_cor3.dll`, `PresentationNative_cor3.dll`, `vcruntime140_cor3.dll`, `wpfgfx_cor3.dll`) are redistributed
-  unmodified, already carry Microsoft signatures, and are **not** signed with this certificate.
-- Product name is `Plitka Widgets`, product version equals the release tag (e.g. `2.0.0`).
+Подпись доказывает только, *кто* выпустил файл и что его не изменили после подписи. Это же доказывается иначе:
 
-## Team roles
+| Что даёт подпись | Чем это заменено у нас |
+|---|---|
+| Файл не подменили после выпуска | `SHA256SUMS.txt` в каждом релизе |
+| Файл собран тем, кто заявлен | [Аттестация происхождения GitHub](https://github.com/codercat9-cyber/PlitkaWidgets/attestations): криптографическое подтверждение, что архив собран GitHub Actions из этого репозитория и из конкретного коммита |
+| Издателю можно доверять | Открытый код (~3000 строк C#), публичный лог каждой сборки во вкладке Actions, автоматические проверки в CI |
 
-The project is maintained by a single person.
+Как проверить всё это самому — на [главной странице](../README.md#safety).
 
-- Committers and reviewers: [codercat9-cyber](https://github.com/codercat9-cyber)
-- Approvers: [codercat9-cyber](https://github.com/codercat9-cyber)
+## Что увидит пользователь
 
-Pull requests from anyone else are reviewed by the maintainer before merge. Build scripts and CI configuration
-(`build/`, `.github/workflows/`) get the same review as source code.
+- **SmartScreen** при первом запуске скачанного exe: «Windows защитила ваш компьютер» → «Подробнее» → «Выполнить в любом случае».
+- В свойствах файла: «Издатель: неизвестен».
+- Изредка эвристические срабатывания антивирусов (ML/Generic) на новый неподписанный exe. Что с этим делать —
+  в разделе [«Если антивирус всё-таки удалил файл»](../README.md#safety).
 
-## Privacy policy
+## Для форков: как подписать свою сборку
 
-This program will not transfer any information to other networked systems unless specifically requested by the user
-or the person installing or operating it.
+Лицензия MIT разрешает распространять форк под своим именем и со своей подписью. Всё для этого уже есть:
 
-Plitka Widgets has no network code at all. It stores data only locally:
+- **SignPath (бесплатно для OSS с репутацией).** Шаг подписи в [`release.yml`](../.github/workflows/release.yml)
+  включается сам, если в репозитории заданы переменные `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG`,
+  `SIGNPATH_POLICY_SLUG` и секрет `SIGNPATH_API_TOKEN`. Их условия: <https://signpath.org/terms>
+  (понадобится раздел «Code signing policy» на главной и в релизах).
+- **Свой сертификат** (Certum Open Source, OV/EV любого центра сертификации): [`build/sign.ps1`](../build/sign.ps1)
+  подписывает exe через signtool с меткой времени RFC 3161.
+- **Самоподписанный сертификат не поможет**: ему доверяет только компьютер, куда его вручную поставили.
 
-- tile settings and contents in `Profiles\` next to the exe;
-- a small error/startup log `plitka.log` next to the exe (max 256 KB);
-- an icon cache in `%LOCALAPPDATA%\PlitkaWidgets` (safe to delete).
-
-## System changes
-
-- The only change outside its own folders is an optional autostart value
-  `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\PlitkaWidgets`. It is created only when the user turns on
-  “Start with Windows” in the manager and removed by the same switch. It is also visible in Task Manager → Startup apps.
-- When version 2 starts for the first time and finds the autostart entry of version 1 (`wscript … delayed_start.vbs`)
-  from the same folder, it replaces it with the equivalent direct entry, keeping the user's on/off choice.
-- No administrator rights are requested (`asInvoker`), no services, scheduled tasks, drivers or shell extensions are installed.
-
-## Uninstallation
-
-1. Open the manager (run `PlitkaWidgets.exe` again) and turn off “Start with Windows”.
-2. Click “Exit”.
-3. Delete the program folder and, optionally, `%LOCALAPPDATA%\PlitkaWidgets`.
-
-## Verifying a download
-
-- Compare the archive's SHA-256 with `SHA256SUMS.txt` attached to the release.
-- Verify the build provenance: `gh attestation verify <archive>.zip --repo codercat9-cyber/PlitkaWidgets`.
-- For signed releases: file properties → Digital Signatures, or `signtool verify /pa PlitkaWidgets.exe`.
+Что подписывать: только `PlitkaWidgets.exe`. DLL рантайма Microsoft рядом с ним (`*_cor3.dll`) уже подписаны Microsoft.
 
 ---
 
-## Политика подписи кода (по-русски)
+## English
 
-Бесплатная подпись кода предоставлена SignPath.io, сертификат — SignPath Foundation.
+**Plitka Widgets releases are not code-signed** — a deliberate choice for a free utility: certificates cost money every
+year, and free OSS programs require an established reputation first. Instead, every release ships with SHA-256 checksums
+and a [GitHub build provenance attestation](https://github.com/codercat9-cyber/PlitkaWidgets/attestations) that
+cryptographically proves the archive was built by GitHub Actions from this repository. The source is small and the build
+log is public. Windows SmartScreen may show a warning on first run: “More info” → “Run anyway”.
 
-- Подписывается только `PlitkaWidgets.exe`, собранный GitHub Actions из тега этого репозитория. Каждую подпись
-  вручную одобряет мейнтейнер. Сборки с личных компьютеров не подписываются.
-- DLL рантайма Microsoft рядом с exe распространяются без изменений, они уже подписаны Microsoft.
-- Роли: автор, ревьюер и одобряющий — [codercat9-cyber](https://github.com/codercat9-cyber).
-- Конфиденциальность: программа не передаёт никакой информации в другие сетевые системы, если этого явно не попросил
-  пользователь. Сетевого кода в ней нет, все данные хранятся локально.
-- Изменения в системе: только необязательная запись автозапуска в `HKCU\…\Run`, по тумблеру пользователя.
-- Удаление: выключить автозапуск в менеджере → «Выход» → удалить папку программы и `%LOCALAPPDATA%\PlitkaWidgets`.
+Forks are welcome to sign their builds: the SignPath step in `release.yml` activates when the SignPath variables and
+secret are configured, and `build/sign.ps1` signs with your own certificate.
+
+**Privacy:** this program will not transfer any information to other networked systems unless specifically requested
+by the user or the person installing or operating it. It contains no network code.

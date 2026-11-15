@@ -1,5 +1,10 @@
 # Плитка Виджетс (Plitka Widgets)
 
+[![CI](https://github.com/codercat9-cyber/PlitkaWidgets/actions/workflows/ci.yml/badge.svg)](https://github.com/codercat9-cyber/PlitkaWidgets/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/codercat9-cyber/PlitkaWidgets)](https://github.com/codercat9-cyber/PlitkaWidgets/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/codercat9-cyber/PlitkaWidgets/total)](https://github.com/codercat9-cyber/PlitkaWidgets/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 Стеклянные плитки-папки для рабочего стола Windows: как папки на Android/iOS, только в винде.
 Складываешь в плитку ярлыки, файлы и папки, клик раскрывает её, клик мимо сворачивает. Рабочий стол чистый.
 
@@ -10,15 +15,99 @@
 - Один лёгкий процесс: ~40 МБ в диспетчере задач на 10 плиток, старт ~1,3 с, автозапуск без пауз и скриптов.
 
 > **English.** Plitka Widgets puts glassy folder tiles on the Windows 10/11 desktop, like app folders on Android/iOS.
-> Drop shortcuts, files and folders onto a tile; click to expand, click elsewhere to collapse. Portable, no installer,
-> no admin rights, no network access. Download: [Releases](https://github.com/codercat9-cyber/PlitkaWidgets/releases) ·
-> [Code signing policy](docs/CODE_SIGNING.md) · License: MIT.
+> Portable, no installer, no admin rights, **no network code at all**. The exe is not code-signed, so SmartScreen may warn
+> on first run — see [why it is safe and how to verify it yourself](#safety). License: MIT, forks welcome.
+
+<a id="safety"></a>
+
+## 🛡️ ЭТО НЕ ВИРУС. ВОТ ДОКАЗАТЕЛЬСТВА
+
+> [!IMPORTANT]
+> **Windows пишет «Windows защитила ваш компьютер»?** Нажми **«Подробнее» → «Выполнить в любом случае»**.
+> Причина не в коде: у exe нет платного сертификата подписи, и это новый файл без истории загрузок.
+> **Не верь на слово — проверь сам**, ниже всё, что для этого нужно. Это занимает пару минут.
+
+### Почему SmartScreen и антивирусы ругаются
+
+| Причина | Что это значит на самом деле |
+|---|---|
+| **Нет сертификата подписи кода** | Сертификат стоит денег каждый год или выдаётся фондами только проектам с репутацией. SmartScreen считает «неизвестным» любой неподписанный exe, пока его не скачают тысячи людей. Содержимое файла тут вообще не проверяется. |
+| **Новый файл без истории загрузок** | У каждого релиза новый хэш, и репутация копится с нуля. Предупреждение со временем пропадает само. |
+| **Весь .NET внутри одного exe** (portable, 118 МБ) | Рантайм .NET и WPF упакованы в один файл, чтобы ничего не ставить. ML-эвристики иногда путают такие большие самодостаточные exe с упакованными. Версия **lite** (0,9 МБ) — обычный маленький exe без этого. |
+| **Умеет добавлять себя в автозапуск** | Только по тумблеру в менеджере. Эвристики настороженно смотрят на любую запись в `Run`. |
+
+Это ложные срабатывания по внешним признакам «новый, неподписанный», а не по тому, что программа делает.
+Всё, за что эвристики цепляются по делу (хук мыши, VBS-автозапуск, распаковка DLL во `%TEMP%` и т. п.),
+из версии 2.0 вычищено: подробный разбор в [docs/ANTIVIRUS.md](docs/ANTIVIRUS.md).
+
+### Что программа делает и чего НЕ делает
+
+Проверено по коду, и часть пунктов автоматически проверяется в [CI](.github/workflows/ci.yml) на каждом коммите:
+если кто-то добавит запрещённое, сборка упадёт.
+
+| | Факт | Где проверить |
+|---|---|---|
+| ❌ | **Сети нет вообще.** Ни HttpClient, ни сокетов, ни веб-запросов: ничего не скачивает, никуда не отправляет, не обновляется сама | CI-проверка + поиск по коду |
+| ❌ | **Прав администратора не просит**, UAC не появляется | [`app.manifest`](src/PlitkaWidgets/app.manifest): `asInvoker` |
+| ❌ | **Не перехватывает клавиатуру и мышь** (никаких хуков ввода) | CI-проверка |
+| ❌ | **Не лезет в чужие процессы**: не внедряется, не завершает, не рассылает сообщения чужим окнам | CI-проверка |
+| ❌ | **Не трогает HKLM** и системные настройки | CI-проверка |
+| ✅ | **В реестр пишет одно значение** — `HKCU\…\Run\PlitkaWidgets`, и только когда включаешь автозапуск | [`AutoStart.cs`](src/PlitkaWidgets.Core/AutoStart.cs) — единственный файл, который пишет в реестр |
+| ✅ | **Файлы:** только своя папка `Profiles\` рядом с exe, свой лог и кэш значков в `%LOCALAPPDATA%\PlitkaWidgets` | [`AppPaths.cs`](src/PlitkaWidgets.Core/AppPaths.cs) |
+| ✅ | **Все вызовы Windows API — в одном файле**, только системные DLL: user32, shell32, dwmapi, kernel32, comctl32, comdlg32, и только из System32 | [`Interop/Win32.cs`](src/PlitkaWidgets/Interop/Win32.cs) |
+| ✅ | **Запускает только то, по чему ты кликнул в плитке**, и Проводник для «Открыть папку» | [`TileWindow.xaml.cs`](src/PlitkaWidgets/Tiles/TileWindow.xaml.cs), метод `Launch` |
+| ✅ | **Удаляет только в Корзину** | [`RecycleBin.cs`](src/PlitkaWidgets.Core/Native/RecycleBin.cs) |
+
+### Проверь сам
+
+1. **Контрольная сумма.** Сравни хэш скачанного архива с `SHA256SUMS.txt` из того же релиза:
+   ```powershell
+   Get-FileHash .\PlitkaWidgets-2.0.0-portable-win-x64.zip -Algorithm SHA256
+   ```
+2. **Происхождение сборки (самое сильное доказательство).** GitHub криптографически подтверждает, что архив собран
+   GitHub Actions из этого репозитория и из конкретного коммита, а не на чьём-то компьютере:
+   ```powershell
+   gh attestation verify .\PlitkaWidgets-2.0.0-portable-win-x64.zip --repo codercat9-cyber/PlitkaWidgets
+   ```
+   Без `gh` то же самое видно в браузере: [Attestations](https://github.com/codercat9-cyber/PlitkaWidgets/attestations).
+3. **Публичный лог сборки.** Каждый релиз собирается на виду: вкладка
+   [Actions](https://github.com/codercat9-cyber/PlitkaWidgets/actions), там видна каждая команда.
+4. **VirusTotal.** Загрузи архив или exe на [virustotal.com](https://www.virustotal.com). Единичные срабатывания
+   ML-движков с именами вроде `Generic`, `ML`, `Heur`, `Suspicious` для неподписанного exe ожидаемы. Конкретное
+   семейство вредоносов, которое находит большинство движков, — уже повод насторожиться.
+5. **Прочитай код.** Его мало: около 3000 строк C# и 700 строк XAML. Начни с
+   [`Interop/Win32.cs`](src/PlitkaWidgets/Interop/Win32.cs) и [`AutoStart.cs`](src/PlitkaWidgets.Core/AutoStart.cs).
+6. **Собери сам и не качай бинарь вообще.** Нужен только [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0):
+   ```powershell
+   git clone https://github.com/codercat9-cyber/PlitkaWidgets
+   cd PlitkaWidgets
+   ./build/publish.ps1
+   ```
+
+### Если антивирус всё-таки удалил файл
+
+- **Defender:** «Безопасность Windows» → «Защита от вирусов и угроз» → «Журнал защиты» → найти запись → «Восстановить».
+- Отправь файл в Microsoft как ложное срабатывание: <https://www.microsoft.com/wdsi/filesubmission>
+  («Incorrectly detected as malware»). Чем больше таких отправок, тем быстрее детект снимут для всех.
+- Или собери из исходников (пункт 6 выше).
+
+### Подпись, форки и распространение
+
+Подписи кода нет и не будет: платить за сертификат или ждать одобрения фондов ради бесплатной утилиты мы не стали.
+Вместо подписи — открытый код, публичная сборка и криптографическая аттестация происхождения.
+
+Лицензия MIT: **копируй, форкай, распространяй, встраивай**. Если у тебя есть сертификат или проект с репутацией —
+форкай и подписывай своим: шаг подписи через SignPath уже есть в [`release.yml`](.github/workflows/release.yml),
+для своего сертификата — [`build/sign.ps1`](build/sign.ps1). Подробнее: [docs/CODE_SIGNING.md](docs/CODE_SIGNING.md).
+
+---
 
 ## Быстрый старт
 
-1. Скачай архив из [Releases](../../releases):
+1. Скачай архив из [Releases](https://github.com/codercat9-cyber/PlitkaWidgets/releases/latest):
    - `portable` — всё внутри, ставить ничего не надо;
-   - `lite` — 1 МБ, нужен [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
+   - `lite` — 1 МБ, нужен [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0);
+     реже вызывает вопросы у антивирусов.
 2. Распакуй куда угодно, запусти `PlitkaWidgets.exe`.
 3. В менеджере впиши название и нажми «Создать». Перетаскивай на плитку что хочешь.
 
@@ -44,9 +133,6 @@
 - включается и выключается только тумблером в менеджере, без спроса программа себя не прописывает;
 - запись видна и отключается в «Диспетчер задач → Автозагрузка», тумблер это учитывает.
 
-Планировщик задач стартует чуть раньше Run-записей, но создание задач — ещё один повод для эвристик
-антивирусов, поэтому выбран стандартный путь.
-
 ## Удаление
 
 1. Открой менеджер (повторный запуск `PlitkaWidgets.exe`) и выключи «Запускать вместе с Windows».
@@ -54,19 +140,6 @@
 3. Удали папку программы и, если хочешь, кэш значков `%LOCALAPPDATA%\PlitkaWidgets`.
 
 Больше программа нигде ничего не оставляет.
-
-## Code signing policy
-
-Free code signing provided by SignPath.io, certificate by SignPath Foundation.
-
-- Подписывается только `PlitkaWidgets.exe`, собранный GitHub Actions из тега этого репозитория; каждую подпись вручную
-  одобряет мейнтейнер.
-- Committers and reviewers: [codercat9-cyber](https://github.com/codercat9-cyber) ·
-  Approvers: [codercat9-cyber](https://github.com/codercat9-cyber)
-- Privacy: this program will not transfer any information to other networked systems unless specifically requested
-  by the user or the person installing or operating it.
-
-Подробно: [docs/CODE_SIGNING.md](docs/CODE_SIGNING.md).
 
 ## Сборка
 
@@ -84,9 +157,10 @@ dotnet test PlitkaWidgets.sln -c Release
 ## Документация
 
 - [Архитектура](docs/ARCHITECTURE.md): структура решения, поток старта, решения и их причины.
-- [Антивирусы и подпись](docs/ANTIVIRUS.md): почему 1.x ловила эвристики, что исправлено, как подписывать.
+- [Антивирусы](docs/ANTIVIRUS.md): почему 1.x ловила эвристики и что исправлено в 2.0.
+- [Подпись кода](docs/CODE_SIGNING.md): почему релизы не подписаны и как подписать форк.
 - [Производительность](docs/PERFORMANCE.md): замеры 1.x → 2.0 и откуда выигрыш.
-- [История изменений](CHANGELOG.md).
+- [Безопасность](SECURITY.md) · [История изменений](CHANGELOG.md).
 
 ## Переезд с 1.x (FolderWidget.exe + WidgetManager.exe)
 
