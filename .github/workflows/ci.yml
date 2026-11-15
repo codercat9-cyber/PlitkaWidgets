@@ -12,9 +12,9 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
@@ -27,14 +27,21 @@ jobs:
       - name: AV hygiene check
         shell: pwsh
         run: |
+          # git grep: 0 — нашлось (плохо), 1 — ничего не нашлось (чисто), больше 1 — ошибка самого git.
+          # Без явного exit 0 шаг падал бы на «чисто»: Actions выходит с последним $LASTEXITCODE.
           $hits = git grep -nE "SetWindowsHookEx|WScript\.Shell|\.Kill\(|HWND_BROADCAST|SetWindowCompositionAttribute" -- src
-          if ($hits) { $hits; throw 'В коде появились вызовы, на которые реагируют антивирусы (см. docs/ANTIVIRUS.md)' }
+          switch ($LASTEXITCODE) {
+            0 { $hits; throw 'В коде появились вызовы, на которые реагируют антивирусы (см. docs/ANTIVIRUS.md)' }
+            1 { Write-Host 'Чисто: запрещённых вызовов в src нет' }
+            default { throw "git grep упал с кодом $LASTEXITCODE" }
+          }
+          exit 0
 
       - name: Publish
         shell: pwsh
         run: ./build/publish.ps1
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: PlitkaWidgets-ci
           path: |
